@@ -1,0 +1,659 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                             String                  @id @default(cuid())
+  email                          String                  @unique
+  phone                          String?                 @unique
+  password                       String
+  firstName                      String
+  lastName                       String
+  role                           Role                    @default(MEMBER)
+  language                       Language                @default(EN)
+  avatarUrl                      String?
+  isVerified                     Boolean                 @default(false)
+  verificationToken              String?
+  resetToken                     String?
+  resetTokenExpiry               DateTime?
+  lastLogin                      DateTime?
+  createdAt                      DateTime                @default(now())
+  updatedAt                      DateTime                @updatedAt
+  status                         MembershipStatus        @default(NEW)
+  isDeleted                      Boolean                 @default(false)
+  isEmailVerified                Boolean                 @default(false)
+  profileImageId                 String?                 @unique
+  verificationCode               Int?
+  verificationCodeExpiresAt      DateTime?
+  currentRefreshTokenVersion     Int                     @default(0)
+  is2FAEnabled                   Boolean                 @default(false)
+  phoneVerified                  Boolean                 @default(false)
+  assets                         Asset[]                 @relation("UserAssets")
+  Attendance                     Attendance[]
+  baptismApproved                BaptismRequest[]        @relation("BaptismApprover")
+  baptismRequests                BaptismRequest[]        @relation("BaptismRequester")
+  baptismCertificationsApproved  BaptismCertification[]  @relation("BaptismCertificationApprover")
+  cellRecommendationsApproved    CellRecommendation[]    @relation("CellRecommendationApprover")
+  churchRecommendationsApproved  ChurchRecommendation[]  @relation("ChurchRecommendationApprover")
+  contributions                  Contribution[]          @relation("MemberContributions")
+  verifiedContributions          Contribution[]          @relation("Verifier")
+  counselingAppointmentsAsMember CounselingAppointment[] @relation("CounselingAppointmentMember")
+  counselingAppointmentsAsPastor CounselingAppointment[] @relation("CounselingAppointmentPastor")
+  EventRegistration              EventRegistration[]
+  Event                          Event[]
+  loginActivities                LoginActivity[]
+  marriageApproved               MarriageRequest[]       @relation("MarriageApprover")
+  marriageRequestsAsBride        MarriageRequest[]       @relation("Bride")
+  marriageRequestsAsGroom        MarriageRequest[]       @relation("Groom")
+  marriageRequests               MarriageRequest[]       @relation("MarriageRequester")
+  marriageCertificatesApproved   MarriageCertificate[]   @relation("MarriageCertificateApprover")
+  Media                          Media[]
+  receivedMessages               Message[]               @relation("Receiver")
+  sentMessages                   Message[]               @relation("Sender")
+  notifications                  Notification[]
+  prayerRequestsAsMember         PrayerRequest[]         @relation("PrayerRequestMember")
+  prayerRequestsAsPastor         PrayerRequest[]         @relation("PrayerRequestPastor")
+  Sermon                         Sermon[]
+  choirServicesLed               Service[]               @relation("ChoirLeader")
+  servicesLed                    Service[]               @relation("Preacher")
+  profileImage                   Asset?                  @relation("ProfileImage", fields: [profileImageId], references: [id])
+  servicesUshered                Service[]               @relation("Ushers")
+
+  @@map("users")
+}
+
+model Asset {
+  id             String        @id @default(cuid())
+  url            String
+  type           AssetType
+  category       AssetCategory
+  publicId       String        @unique
+  userId         String?
+  createdAt      DateTime      @default(now())
+  user           User?         @relation("UserAssets", fields: [userId], references: [id], onDelete: Cascade)
+  profileImageOf User?         @relation("ProfileImage")
+}
+
+model Member {
+  id                  String    @id @default(cuid())
+  dateOfBirth         DateTime?
+  gender              String?
+  maritalStatus       String?
+  nationality         String?
+  occupation          String?
+  address             String?
+  baptismDate         DateTime?
+  confirmationDate    DateTime?
+  dateJoined          DateTime  @default(now())
+  spiritualMaturity   String?
+  ministryPreferences String[]
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  cell                String?
+  churchCell          String?
+  district            String?
+  email               String?
+  idNumber            String?
+  names               String
+  phoneNumber         String?
+  sector              String?
+
+  @@map("members")
+}
+
+model Service {
+  id              String       @id @default(cuid())
+  title           String
+  description     String?
+  serviceType     ServiceType
+  date            DateTime
+  location        String
+  preacherId      String?
+  choirLeaderId   String?
+  startTime       DateTime
+  endTime         DateTime
+  attendanceCount Int          @default(0)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  imageUrl        String?
+
+  attendance      Attendance[]
+  sermon          Sermon?
+  choirLeader     User?        @relation("ChoirLeader", fields: [choirLeaderId], references: [id])
+  preacher        User?        @relation("Preacher", fields: [preacherId], references: [id])
+  ushers          User[]       @relation("Ushers")
+
+  @@map("services")
+}
+
+model Attendance {
+  id        String   @id @default(cuid())
+  serviceId String
+  memberId  String
+  method    String
+  timestamp DateTime @default(now())
+  member    User     @relation(fields: [memberId], references: [id])
+  service   Service  @relation(fields: [serviceId], references: [id])
+
+  @@unique([serviceId, memberId])
+  @@map("attendance")
+}
+
+model Sermon {
+  id         String   @id @default(cuid())
+  title      String
+  preacherId String
+  serviceId  String?  @unique
+  date       DateTime @default(now())
+  theme      String?
+  scripture  String?
+  audioUrl   String?
+  videoUrl   String?
+  text       String?
+  tags       String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  Media      Media[]
+  preacher   User     @relation(fields: [preacherId], references: [id])
+  service    Service? @relation(fields: [serviceId], references: [id])
+
+  @@map("sermons")
+}
+
+model MarriageRequest {
+  id                 String        @id @default(cuid())
+  weddingDate        DateTime
+  location           String?
+  witness1Name       String
+  witness1Phone      String
+  witness2Name       String
+  witness2Phone      String
+  documentsSubmitted String[]
+  
+  requesterId        String?
+  requester          User?         @relation("MarriageRequester", fields: [requesterId], references: [id])
+  requesterName      String?
+  requesterPhone     String?
+  requesterEmail     String?
+  requesterNationalId String? // Added National ID
+  
+  status             RequestStatus @default(PENDING)
+  approvedById       String?
+  approvedAt         DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  
+  brideId            String?
+  bride              User?         @relation("Bride", fields: [brideId], references: [id])
+  brideName          String?
+  bridePhone         String?
+  brideEmail         String?
+  brideNationalId    String? // Added National ID
+  brideIdDocumentUrl String?
+  
+  groomId            String?
+  groom              User?         @relation("Groom", fields: [groomId], references: [id])
+  groomName          String?
+  groomPhone         String?
+  groomEmail         String?
+  groomNationalId    String? // Added National ID
+  groomIdDocumentUrl String?
+  
+  rejectionReason    String?
+  approvedBy         User?         @relation("MarriageApprover", fields: [approvedById], references: [id])
+
+  @@index([brideId, groomId], map: "marriage_bride_groom_idx")
+  @@map("marriage_requests")
+}
+
+model BaptismRequest {
+  id              String        @id @default(cuid())
+  childName       String
+  dateOfBirth     DateTime
+  
+  requesterId     String?
+  requester       User?          @relation("BaptismRequester", fields: [requesterId], references: [id])
+  requesterName   String?
+  requesterPhone  String?
+  requesterEmail  String?
+  requesterNationalId String? // Added National ID
+  
+  status          RequestStatus @default(PENDING)
+
+  approvedById    String?
+  approvedAt      DateTime?
+  scheduledDate   DateTime?
+  certificateUrl  String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  rejectionReason String?
+  
+  approvedBy      User?         @relation("BaptismApprover", fields: [approvedById], references: [id])
+
+  @@map("baptism_requests")
+}
+
+model Contribution {
+  id               String           @id @default(cuid())
+  memberId         String
+  amount           Decimal
+  contributionType ContributionType
+  paymentMethod    PaymentMethod
+  transactionId    String
+  receiptUrl       String?
+  notes            String?
+  date             DateTime         @default(now())
+  verified         Boolean          @default(false)
+  verifiedById     String?
+  createdAt        DateTime         @default(now())
+  member           User             @relation("MemberContributions", fields: [memberId], references: [id])
+  verifiedBy       User?            @relation("Verifier", fields: [verifiedById], references: [id])
+
+  @@map("contributions")
+}
+
+model Notification {
+  id             String   @id @default(cuid())
+  recipientId    String
+  title          String
+  message        String
+  type           String
+  read           Boolean  @default(false)
+  sentAt         DateTime @default(now())
+  relatedEventId String?
+  recipient      User     @relation(fields: [recipientId], references: [id])
+  relatedEvent   Event?   @relation(fields: [relatedEventId], references: [id])
+
+  @@map("notifications")
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  senderId   String
+  receiverId String
+  content    String
+  read       Boolean  @default(false)
+  timestamp  DateTime @default(now())
+  receiver   User     @relation("Receiver", fields: [receiverId], references: [id])
+  sender     User     @relation("Sender", fields: [senderId], references: [id])
+
+  @@map("messages")
+}
+
+model PrayerRequest {
+  id             String    @id @default(cuid())
+  memberId       String?   // Optional: Nullable to support anonymous/guest requests
+  requesterName  String?
+  requesterEmail String?
+  request        String
+  isPrivate      Boolean   @default(true)
+  responded      Boolean   @default(false)
+  response       String?
+  pastorId       String?
+  respondedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  member         User?     @relation("PrayerRequestMember", fields: [memberId], references: [id])
+  pastor         User?     @relation("PrayerRequestPastor", fields: [pastorId], references: [id])
+
+  @@map("prayer_requests")
+}
+
+model CounselingAppointment {
+  id             String        @id @default(cuid())
+  memberId       String?
+  requesterName  String?
+  requesterEmail String?
+  requesterPhone String?
+  pastorId       String?
+  date           DateTime
+  duration       Int
+  purpose        String
+  status         RequestStatus @default(PENDING)
+  notes          String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  member         User?         @relation("CounselingAppointmentMember", fields: [memberId], references: [id])
+  pastor         User?         @relation("CounselingAppointmentPastor", fields: [pastorId], references: [id])
+
+  @@map("counseling_appointments")
+}
+
+model YouthForm {
+  id          String        @id @default(cuid())
+  name        String
+  idNumber    String
+  phone       String
+  district    String
+  sector      String
+  churchCell  String
+  youthFamily String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  email       String
+  status      RequestStatus @default(PENDING)
+
+  @@map("youth_forms")
+}
+
+model CellRecommendation {
+  id                  String        @id @default(cuid())
+  names               String
+  idNumber            String
+  phone               String
+  email               String
+  district            String
+  sector              String
+  churchCellName      String
+  recommendationNumber String       @unique
+  issuedDate          DateTime?
+  approverId          String?
+  approver            User?         @relation("CellRecommendationApprover", fields: [approverId], references: [id])
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  status              RequestStatus @default(PENDING)
+
+  @@map("cell_recommendations")
+}
+
+model ChurchRecommendation {
+  id                  String             @id @default(cuid())
+  type                RecommendationType
+  idNumber            String
+  name                String
+  email               String?
+  phone               String?
+  district            String
+  sector              String
+  cellRecommendation  String
+  youthRecommendation String?
+  passportPhoto       String?
+  recommendationNumber String            @unique
+  issuedDate          DateTime?
+  approverId          String?
+  approver            User?              @relation("ChurchRecommendationApprover", fields: [approverId], references: [id])
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  status              RequestStatus      @default(PENDING)
+
+  @@map("church_recommendations")
+}
+
+model BaptismCertification {
+  id                  String        @id @default(cuid())
+  name                String
+  email               String
+  phone               String
+  baptismDate         DateTime
+  certificateNumber   String        @unique
+  issuedDate          DateTime?
+  dateOfBirth         DateTime?
+  parentsNames        String?
+  godparentsNames     String?
+  officiatingMinister String?
+  ceremonyLocation    String?
+  approverId          String?
+  approver            User?         @relation("BaptismCertificationApprover", fields: [approverId], references: [id])
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  status              RequestStatus @default(PENDING)
+
+  @@map("baptism_certifications")
+}
+
+model MarriageCertificate {
+  id                String        @id @default(cuid())
+  brideName         String
+  groomName         String
+  brideEmail        String
+  groomEmail        String
+  bridePhone        String
+  groomPhone        String
+  brideAddress      String
+  groomAddress      String
+  certificateNumber String        @unique
+  issuedDate        DateTime?
+  marriageDate      DateTime?
+  marriageLocation  String?
+  witness1Name      String?
+  witness2Name       String?
+  approverId        String?
+  approver          User?         @relation("MarriageCertificateApprover", fields: [approverId], references: [id])
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  status            RequestStatus @default(PENDING)
+
+  @@map("marriage_certificates")
+}
+
+model WeddingServiceRequest {
+  id         String        @id @default(cuid())
+  brideName  String
+  groomName  String
+  brideEmail String
+  groomEmail String
+  bridePhone String
+  groomPhone String
+  marenName  String
+  parenName  String
+  idCopies   String[]
+  status     RequestStatus @default(PENDING)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@map("wedding_service_requests")
+}
+
+model ChildDedicationRequest {
+  id             String        @id @default(cuid())
+  parentNames    String
+  childNames     String
+  dateOfBirth    DateTime
+  parentPhone    String
+  parentEmail    String
+  dedicationDate DateTime
+  churchService  String
+  status         RequestStatus @default(PENDING)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@map("child_dedication_requests")
+}
+
+model Event {
+  id            String              @id @default(cuid())
+  title         String
+  eventType     EventType
+  description   String?
+  location      String
+  organizerId   String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  date          DateTime
+  imageUrl      String?
+
+  registrations EventRegistration[]
+  organizer     User?               @relation(fields: [organizerId], references: [id])
+  notifications Notification[]
+
+  @@map("events")
+}
+
+model EventRegistration {
+  id        String   @id @default(cuid())
+  eventId   String
+  createdAt DateTime @default(now())
+  userId    String
+  event     Event    @relation(fields: [eventId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([eventId, userId])
+  @@map("event_registrations")
+}
+
+model Media {
+  id        String    @id @default(cuid())
+  title     String?
+  url       String
+  sermonId  String?
+  createdAt DateTime  @default(now())
+  type      AssetType
+  userId    String?
+  sermon    Sermon?   @relation(fields: [sermonId], references: [id])
+  user      User?     @relation(fields: [userId], references: [id])
+
+  @@map("media")
+}
+
+model LoginActivity {
+  id        String   @id @default(cuid())
+  userId    String
+  ip        String?
+  userAgent String?
+  success   Boolean  @default(true)
+  timestamp DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@map("login_activities")
+}
+
+model AboutSection {
+  id        String           @id @default(cuid())
+  title     String
+  content   String
+  type      AboutSectionType @unique
+  updatedAt DateTime         @updatedAt
+
+  @@map("about_sections")
+}
+
+model Leadership {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  email     String?
+  phone     String?
+  imageUrl  String?
+  sequence  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("leadership")
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  firstName String
+  lastName  String
+  phone     String
+  location  String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("contact_messages")
+}
+
+model ContactInfo {
+  id              String   @id @default(cuid())
+  helpTitle       String?  @default("How can we help?")
+  helpDescription String?
+  description     String
+  address         String?
+  phone           String?
+  email           String?
+  logoUrl         String?
+  updatedAt       DateTime @updatedAt
+
+  @@map("contact_info")
+}
+
+enum AboutSectionType {
+  WHO_WE_ARE
+  MISSION
+  VISION
+  HISTORY
+  START_UP
+}
+
+enum Role {
+  MEMBER
+  PASTOR
+  ADMIN
+  CHOIR_LEADER
+  TREASURER
+}
+
+enum AssetCategory {
+  PROFILE_IMAGE
+  DOCUMENT
+  SERMON_MEDIA
+  EVENT_PHOTO
+  OTHER
+}
+
+enum Language {
+  EN
+  FR
+}
+
+enum MembershipStatus {
+  NEW
+  BAPTIZED
+  CONFIRMED
+  ACTIVE
+  INACTIVE
+}
+
+enum ServiceType {
+  SUNDAY_SERVICE
+  BIBLE_STUDY
+  CHOIR_PRACTICE
+  PRAYER_MEETING
+  OTHER
+}
+
+enum EventType {
+  WEDDING
+  BAPTISM
+  CONFERENCE
+  RETREAT
+  SEMINAR
+  OTHER
+}
+
+enum ContributionType {
+  TITHE
+  OFFERING
+  DONATION
+  PLEDGE
+}
+
+enum PaymentMethod {
+  MOBILE_MONEY
+  CREDIT_CARD
+  BANK_TRANSFER
+  CASH
+}
+
+enum AssetType {
+  IMAGE
+  DOCUMENT
+  VIDEO
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum RecommendationType {
+  YOUTH
+  OLD
+}
