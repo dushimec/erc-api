@@ -204,6 +204,7 @@ model MarriageRequest {
   groomNationalId    String? // Added National ID
   groomIdDocumentUrl String?
   
+  certificateUrl     String?
   rejectionReason    String?
   approvedBy         User?         @relation("MarriageApprover", fields: [approvedById], references: [id])
 
@@ -390,6 +391,7 @@ model BaptismCertification {
   phone               String
   baptismDate         DateTime
   certificateNumber   String        @unique
+  certificateUrl      String?
   issuedDate          DateTime?
   dateOfBirth         DateTime?
   parentsNames        String?
@@ -416,6 +418,7 @@ model MarriageCertificate {
   brideAddress      String
   groomAddress      String
   certificateNumber String        @unique
+  certificateUrl    String?
   issuedDate        DateTime?
   marriageDate      DateTime?
   marriageLocation  String?
